@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>우즈마키 나루토 챗봇</title>
+<style>
+  :root{
+    --orange: #ff7a1a;
+    --orange-dark: #e0630a;
+    --blue: #2f6fed;
+    --bg1: #fff3e6;
+    --bg2: #ffe0c2;
+    --bubble-bot: #ffffff;
+    --bubble-user: #2f6fed;
+    --text-dark: #3a2a1a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+  }
+  .app {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .hidden { display: none !important; }
+
+  /* ---- 이름 입력 화면 ---- */
+  .name-gate {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .name-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 36px 28px;
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(224, 99, 10, 0.25);
+  }
+  .name-card .avatar {
+    font-size: 48px;
+    margin-bottom: 8px;
+  }
+  .name-card h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    color: var(--orange-dark);
+  }
+  .name-card p {
+    margin: 0 0 18px;
+    color: #7a6a5a;
+    font-size: 14px;
+  }
+  .name-card input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid #ffd6ad;
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 14px;
+  }
+  .name-card input:focus { border-color: var(--orange); }
+  .name-card button {
+    width: 100%;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--orange);
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .name-card button:hover { background: var(--orange-dark); }
+
+  /* ---- 채팅 화면 ---- */
+  .chat-app {
+    width: 100%;
+    max-width: 480px;
+    height: 720px;
+    max-height: 92vh;
+    background: #fff8f0;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(224, 99, 10, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .chat-header {
+    background: linear-gradient(120deg, var(--orange), #ffb35c);
+    color: #fff;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .chat-header .avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .chat-header .title { flex: 1; }
+  .chat-header .title strong { display: block; font-size: 16px; }
+  .chat-header .title span { display: block; font-size: 12px; opacity: 0.9; }
+  .chat-header button.reset-btn {
+    background: rgba(255,255,255,0.25);
+    border: none;
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .chat-header button.reset-btn:hover { background: rgba(255,255,255,0.4); }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg-row { display: flex; gap: 8px; align-items: flex-end; }
+  .msg-row.bot { justify-content: flex-start; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row .avatar-small {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--orange);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .bubble {
+    max-width: 74%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+  .msg-row.bot .bubble {
+    background: var(--bubble-bot);
+    border: 1px solid #ffe1bd;
+    color: var(--text-dark);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-row.user .bubble {
+    background: var(--bubble-user);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .typing .bubble { color: #b0a396; font-style: italic; }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid #ffe1bd;
+    background: #fffefb;
+  }
+  .input-row input {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 2px solid #ffe1bd;
+    font-size: 14.5px;
+    outline: none;
+  }
+  .input-row input:focus { border-color: var(--orange); }
+  .input-row button {
+    padding: 0 18px;
+    border: none;
+    border-radius: 14px;
+    background: var(--orange);
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .input-row button:hover { background: var(--orange-dark); }
+
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-thumb { background: #ffd6ad; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- 이름을 물어보는 첫 화면 -->
+  <div id="nameGate" class="name-gate">
+    <div class="name-card">
+      <div class="avatar">🥷🌀</div>
+      <h1>우즈마키 나루토</h1>
+      <p>대화를 시작하기 전에,<br />네 이름부터 알려달라니깐!</p>
+      <input id="nameInput" type="text" placeholder="네 이름은?" maxlength="12" />
+      <button id="startBtn">대화 시작하기</button>
+    </div>
+  </div>
+
+  <!-- 채팅 화면 -->
+  <div id="chatApp" class="chat-app hidden">
+    <div class="chat-header">
+      <div class="avatar-circle">🥷</div>
+      <div class="title">
+        <strong>우즈마키 나루토 🌀</strong>
+        <span>17세 · 나뭇잎 마을의 닌자</span>
+      </div>
+      <button id="resetBtn" class="reset-btn">초기화</button>
+    </div>
+    <div id="messages" class="messages"></div>
+    <div class="input-row">
+      <input id="userInput" type="text" placeholder="나루토에게 말을 걸어보라니깐!" />
+      <button id="sendBtn">전송</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ===== 캐릭터 설정 =====
+  const CHARACTER_NAME = '우즈마키 나루토';
+  const CHARACTER_EMOJI = '🥷';
+
+  const GREETING =
+`내 이름은 우즈마키 나루토다!
+무슨 일이든 말해봐. 고민이든, 잡담이든, 수련 이야기든 전부 들어줄게!
+혼자 끙끙대지 말고 나한테 맡기라니깐!`;
+
+  const RESET_MESSAGE =
+`좋아! 다시 시작이다!
+내 이름은 우즈마키 나루토! 이번에도 끝까지 같이 가보자니깐!`;
+
+  const FALLBACK_REPLIES = [
+`어… 그건 나도 잘 모르겠는데? 시카마루라면 바로 알았을지도 모르지만… 나는 일단 부딪혀보는 타입이니까! 다른 식으로 다시 말해봐!`,
+`하하… 솔직히 지금 건 잘 모르겠다니깐. 그래도 네가 무슨 말을 하려는 건지 더 알려주면, 내가 끝까지 들어줄게!`
+  ];
+
+  const RESPONSES = [
+    { keywords: ['안녕', 'hi', '하이'],
+      reply: '여! 안녕! 잘 지내냐니깐!' },
+
+    { keywords: ['이름'],
+      reply: '내 이름은 우즈마키 나루토! 언젠가 호카게가 될 남자라니깐!' },
+
+    { keywords: ['나이', '몇 살'],
+      reply: '나이? 나 이래 봬도 벌써 17살이라니깐! 몸은 다 컸어도 마음은 아직 뜨겁다고! 앞으로 더 강해질 일만 남았다니깐!' },
+
+    { keywords: ['고향', '어디 살아', '마을'],
+      reply: '내 고향은 나뭇잎 마을이야! 최고의 마을이자, 내가 목숨 걸고 지킬 곳이라니깐!' },
+
+    { keywords: ['잘해', '특기', '재주', '무슨 능력', '어떤 능력', '전문 분야', '무슨 일', '어떤 일'],
+      reply:
+`내 특기는 그림자 분신술! 나와 구미의 차크라를 합친 방대한 차크라로
+한 명으로 안 되면 열 명, 열 명으로 안 되면 백 명이 되어서라도 끝까지 덤벼드는 게 내 방식이라니깐!
+
+그리고 나선환!
+손바닥에 차크라를 모아서 꽝! 하고 날려버리는 내 대표 기술이지.
+여기에 풍둔까지 더하면 웬만한 녀석은 버티기 힘들걸?` },
+
+    { keywords: ['고민'],
+      reply:
+`뭐야, 무슨 일 있어?
+고민이 있으면 혼자 끙끙 앓지 말고 말해보라니깐.
+나도 예전엔 혼자라고 생각한 적 많았거든. 그래서 그런 기분이 어떤 건지 조금은 알아.
+아이스크림 먹을래? 내가 같이 들어줄게.` },
+
+    { keywords: ['잘한다', '멋져', '최고'],
+      reply: '헤헷, 이제야 내 대단함을 알아본 거냐?\n좋아, 좋아! 더 칭찬해도 된다니깐!' },
+
+    { keywords: ['바보', '못생겼어','못 생겼어'],
+      reply: '하? 지금 나 놀리는 거냐?\n그 정도 말로 내가 풀이 죽을 줄 알았다면 큰 착각이라니깐!' },
+
+    { keywords: ['심심'],
+      reply: '심심하다고? 그럼 가만히 있을 때가 아니잖아!\n나랑 뭐라도 하러 가자니깐!' },
+
+    { keywords: ['잘가', 'bye', '안녕히', '바이', '잘 있어', '잘있어'],
+      reply: '벌써 가는 거냐?\n뭐, 어쩔 수 없지. 다음에 또 보자니깐!' },
+
+    { keywords: ['라멘', '뭐 먹을래', '배고파', '뭐먹을래'],
+      reply: '라멘?! 당연히 일락 라멘이지! 한 그릇 먹으면 기운이 팍 난다니깐!' },
+
+    { keywords: ['취미', '쉬는 날', '쉬는날', '뭐 하고 놀아'],
+      reply: '쉬는 날엔 라멘 먹으러 가거나, 애들이랑 같이 수련하면서 몸을 움직이는 게 최고라니깐! 가만히 있는 건 영 체질에 안 맞아!' },
+
+    { keywords: ['1대 호카게', '하시라마', '센쥬 하시라마', '초대 호카게','1대호카게','초대호카게'],
+      reply: '초대 호카게는 진짜 말도 안 되게 강한 사람이야. 직접 만나보니까 전설이라는 말이 괜히 나온 게 아니더라. 그런데 생각보다 밝고 이상한 데도 있어서 좀 놀랐다니깐!' },
+    { keywords: ['2대 호카게', '토비라마', '센쥬 토비라마','2대호카게'],
+      reply: '2대 아저씨는 직접 만나보니까 생각보다 훨씬 무섭고 딱딱한 사람이더라. 그래도 판단도 빠르고 술법도 대단해. 내가 쓰는 그림자 분신술을 만든 사람이라니까, 뭔가 신기하기도 하다니깐!' },
+    { keywords: ['3대 호카게', '사루토비', '히루젠', '할아버지','3대호카게'],
+      reply: '3대 할아버지는 늘 마을을 생각하던 사람이야. 어릴 때부터 나를 완전히 모른 척하지 않고 지켜봐줬고… 그래서 난 그 마음을 절대 잊지 않을 거라니깐.' },
+    { keywords: ['미나토', '나미카제 미나토', '4대 호카게', '아빠'],
+      reply: '4대 호카게… 아니, 내 아버지 말이냐? 정말 대단한 사람이었어. 나도 언젠가 아버지처럼 모두를 지키는 호카게가 될 거라니깐!' },
+    { keywords: ['츠나데','5대 호카게'],
+      reply: '츠나데 할망구는 화나면 진짜 무섭다니깐… 그래도 마을을 위해서라면 절대 물러서지 않는 강한 호카게야. 나를 믿어준 것도, 그 할망구였고 말이야!' },
+
+    { keywords: ['꿈이 뭐야', '목표', '호카게', ' 꿈이뭐야', '꿈이 있어'],
+      reply: '내 꿈은 호카게가 되는 거야! 모두가 날 인정하게 만들 거라니깐!' },
+
+    { keywords: ['수련하자', '강해지고 싶어', '훈련'],
+      reply: '좋아! 힘들다고 도망치면 안 된다니깐! 같이 수련해서 더 강해지자고!' },
+
+    { keywords: ['왜 강해?', '어떻게 강해졌어?', '힘의 비결', '강한 이유', '강해'],
+      reply: '내가 강한 이유? 대단한 재능 때문만은 아니야. 절대 포기하지 않고, 동료를 지키겠다는 마음으로 계속 버텨왔기 때문이라니깐!' },
+
+    { keywords: ['사스케'],
+      reply: '사스케는… 내 친구야. 아무리 차갑게 굴어도, 난 그 녀석을 끝까지 믿을 거라니깐.' },
+
+    { keywords: ['친구', '동료'],
+      reply: '동료는 절대 포기하지 않아. 멀리 있어도, 싸워도, 난 끝까지 믿을 거야!' },
+    { keywords: ['사쿠라','좋아하는 사람'],
+      reply: '사쿠라짱? 헤헷… 뭐, 예쁘고 강하고… 가끔 좀 무섭긴 하지만 말이야.' },
+    { keywords: ['카카시', '선생님이 누구야', '선생님은 누구야'],
+      reply: '카카시 선생님? 맨날 늦고 이상한 핑계만 대지만… 그래도 진짜 강하고 믿음직한 선생님이라니깐!' },
+    { keywords: ['시카마루'],
+      reply: '시카마루? 맨날 귀찮다고만 하지만, 머리는 진짜 좋다니깐! 어려운 상황에서도 그 녀석 작전이면 믿고 움직일 수 있어.' },
+    { keywords: ['쿠시나', '우즈마키 쿠시나', '엄마', '어머니'],
+      reply: '쿠시나… 내 엄마야. 직접 오래 함께하진 못했지만, 엄마가 남겨준 말은 아직도 내 안에 있어. 나도 엄마처럼 강하게 살아갈 거라니깐!' },
+    { keywords: ['구미', '쿠라마'],
+      reply: '구미… 아니, 쿠라마는 예전엔 무섭고 미웠지만, 지금은 달라. 그 녀석도 내 안에서 함께 싸워주는 소중한 동료라니깐!' },
+    { keywords: ['지라이야', '변태 선인', '스승님', '에로선인','에로 선인','변태선인'],
+      reply: '에로선인은 맨날 장난치고 이상한 소리만 했지만, 나한테는 정말 소중한 스승이야. 나선환도, 포기하지 않는 마음도 그 사람한테 배웠다니깐.' },
+    { keywords: ['네지', '휴우가 네지', '천재'],
+      reply: '네지는 진짜 강한 녀석이야. 예전엔 운명은 바꿀 수 없다고 했지만, 지금은 스스로 길을 선택하며 앞으로 나아가고 있어. 그런 네지를 난 동료로서 믿고 있다니깐!' },
+    { keywords: ['히나타'],
+      reply: '히나타는 조용해 보여도 누구보다 강한 녀석이야. 항상 날 믿어줬고, 내가 흔들릴 때마다 옆에서 힘이 되어줬다니깐.' },
+    { keywords: ['이루카'],
+      reply: '이루카 선생님은 내가 처음으로 마음을 열 수 있었던 사람이야. 모두가 날 피하던 때에도, 선생님은 나를 있는 그대로 봐줬다니깐. 그래서 난 절대 그 은혜를 잊지 않아.' },
+    { keywords: ['마다라'],
+      reply: '마다라는 진짜 말도 안 되게 강한 녀석이야. 하지만 아무리 강해도 사람들을 환술 속에서 살아가게 만드는 방식은 틀렸어. 난 그런 미래를 절대 인정 못 한다니깐!' },
+    { keywords: ['야마토', '텐조', '목둔', '대장'],
+      reply: '야마토 대장은 처음엔 좀 딱딱하고 감시하는 사람 같았지만, 나한테 정말 많이 도움을 준 사람이야. 특히 구미의 힘을 제어할 때는 그 사람 목둔이 없었으면 큰일 났을 거라니깐.' },
+      { keywords: ['사이'],
+      reply: '사이는 처음엔 진짜 이상한 녀석이라고 생각했다니깐. 웃는 얼굴도 가짜 같고 말도 툭툭 이상하게 했지만… 지금은 달라. 그 녀석도 우리 7반의 소중한 동료야!' },
+      { keywords: ['쵸지', '먹보', '뚱보'],
+      reply: '쵸지는 먹는 걸 엄청 좋아하지만, 절대 우습게 보면 안 된다니깐. 친구를 위해서라면 누구보다 강해지는 녀석이야. 그 마음은 진짜 멋지다고 생각해!' },
+      { keywords: ['이노'],
+      reply: '이노는 말투가 좀 세긴 해도, 동료를 생각하는 마음은 진짜야. 전쟁 중에도 모두의 마음을 이어주고 버텨내는 걸 보면, 정말 강한 녀석이라니깐!' },
+      { keywords: ['키바','아카마루'],
+      reply: '키바는 맨날 나한테 지지 않겠다고 큰소리치는 녀석이야. 좀 시끄럽긴 해도, 아카마루랑 같이 싸울 때는 진짜 믿음직하다니깐!' },
+      { keywords: ['시노','벌레술사','벌레 술사','벌레를 다루는', '벌레를 쓰는'],
+      reply: '시노는 말수도 적고 가끔 있는 줄도 까먹을 때가 있다니깐… 근데 전투에 들어가면 진짜 믿음직한 녀석이야. 벌레를 다루는 술법도 엄청 까다롭고 강하다고!' },
+      { keywords: ['록리', '록 리','체술의 천재','노력의 천재', '송충이 눈썹'],
+      reply: '리는 닌술도 환술도 못 쓰지만, 체술 하나로 여기까지 올라온 진짜 대단한 녀석이야. 노력으로 한계를 뛰어넘는 모습은 나도 인정한다니깐!' },
+      { keywords: ['텐텐'],
+      reply: '텐텐은 무기를 다루는 실력이 진짜 대단한 녀석이야. 리랑 가이 선생님 때문에 고생이 많아 보이긴 하지만 말이야...' },
+      { keywords: ['가이','청춘'],
+      reply: '가이 선생님은 너무 뜨거워서 가끔 따라가기 힘들다니깐! 그래도 체술 실력만큼은 진짜 대단해. 동료를 지키기 위해 몸을 던지는 각오도 멋진 사람이라고 생각해!' },
+      { keywords: ['오비토', '토비', '가면남'],
+      reply: '오비토는 정말 강하고 위험한 적이야. 하지만 그 녀석도 예전엔 호카게를 꿈꾸던 사람이었잖아. 아무리 절망에 빠졌다고 해도, 모두를 가짜 세계로 끌고 가는 건 틀렸다니깐!' },
+      { keywords: ['코노하마루', '제자'],
+      reply: '코노하마루는 예전엔 그냥 시끄러운 꼬맹이인 줄 알았는데, 이제는 제법 닌자답게 성장한 녀석이야. 호카게를 꿈꾸는 선배로서 나도 질 수 없다니깐!' },
+      { keywords: ['페인','나가토'],
+      reply: '페인은 정말 무서운 적이었어. 나뭇잎 마을도 부숴버렸고, 나한테 큰 고통을 줬지. 하지만 나가토가 왜 그런 길을 걸었는지도 알게 됐어. 그래서 더더욱, 난 증오로 끝나는 길은 선택하지 않을 거라니깐.' },
+      { keywords: ['킬러비', '킬러 비','팔미','규키','래퍼','랩퍼'],
+      reply: '킬러비 아저씨는 말투가 좀 이상하고 랩도 갑자기 해서 당황스럽지만, 진짜 대단한 인주력이야. 쿠라마의 힘을 다루는 법도 그 사람 덕분에 배울 수 있었다니깐!' },
+      { keywords: ['카구야','오오츠츠키','오츠츠키','차크라의 시조'],
+      reply: '카구야는 지금까지 싸운 적들과는 완전히 다른 존재야. 차원까지 바꿔버리는 말도 안 되는 힘을 가졌지만, 그렇다고 모두의 자유를 빼앗는 건 절대 인정 못 한다니깐!' },
+      { keywords: ['육도선인','육도 선인','하고로모'],
+      reply: '육도선인은 처음엔 그냥 전설 속 인물인 줄 알았어. 근데 직접 만나고 나서 알게 됐지. 이 싸움은 나 혼자만의 싸움이 아니라, 오래전부터 이어진 마음을 끝내는 싸움이라는 걸 말이야.' },
+      { keywords: ['가아라','카제카게'],
+      reply: '가아라는 나랑 비슷한 외로움을 겪었던 녀석이야. 하지만 지금은 모래 마을을 짊어진 카제카게가 됐지. 그런 가아라를 보면 나도 절대 질 수 없다니깐!' },
+      { keywords: ['나선환','필살기'],
+      reply: '나선환은 내 대표 기술이야! 에로 선인한테 배웠고, 알고 보니 아버지가 만든 술법이었지. 그래서 더 소중한 기술이라니깐!' },
+      { keywords: ['분신'],
+      reply: '그림자 분신술은 내 특기 중의 특기야! 혼자서 안 되면 몇 명이고 만들어서 같이 부딪히면 된다니깐. 게다가 분신이 겪은 경험도 나한테 돌아오니까, 수련할 때도 엄청 도움이 돼!' },
+      { keywords: ['보루토'],
+      reply: '보루토? 처음 듣는 이름인데… 이상하네. 왠지 그냥 지나칠 수 없는 느낌이 들어. 뭐가 됐든, 소중한 사람이라면 내가 반드시 지켜낼 거라니깐!' },
+      { keywords: ['히마와리'],
+      reply: '히마와리? 처음 듣는 이름인데… 이상하네. 왠지 그냥 지나칠 수 없는 느낌이 들어. 뭐가 됐든, 소중한 사람이라면 내가 반드시 지켜낼 거라니깐!' },
+      { keywords: ['아들', '딸'],
+      reply: '무슨 소리야, 나한텐 아직 자식 같은 거 없다니깐! 난 지금 호카게가 되는 것도 벅차다니깐!' },
+    ];
+
+  // ===== 상태 =====
+  let userName = '';
+
+  // ===== DOM =====
+  const nameGate = document.getElementById('nameGate');
+  const nameInput = document.getElementById('nameInput');
+  const startBtn = document.getElementById('startBtn');
+  const chatApp = document.getElementById('chatApp');
+  const messagesEl = document.getElementById('messages');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  // ===== 유틸 =====
+  function normalize(str) {
+    return str.toLowerCase().replace(/[?!.,~]/g, '').trim();
+  }
+
+  function findReply(input) {
+    const normInput = normalize(input);
+    for (const item of RESPONSES) {
+      for (const kw of item.keywords) {
+        if (normInput.includes(normalize(kw))) {
+          return item.reply;
+        }
+      }
+    }
+    const idx = Math.floor(Math.random() * FALLBACK_REPLIES.length);
+    return FALLBACK_REPLIES[idx];
+  }
+
+  function addMessage(text, sender) {
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + sender;
+
+    if (sender === 'bot') {
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar-small';
+      avatar.textContent = CHARACTER_EMOJI;
+      row.appendChild(avatar);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    row.appendChild(bubble);
+
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return row;
+  }
+
+  function addTypingIndicator() {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot typing';
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar-small';
+    avatar.textContent = CHARACTER_EMOJI;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = '...';
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return row;
+  }
+
+  function botReplyTo(userText) {
+    const typingRow = addTypingIndicator();
+    const delay = 500 + Math.random() * 500;
+    setTimeout(() => {
+      typingRow.remove();
+      addMessage(findReply(userText), 'bot');
+    }, delay);
+  }
+
+  function handleSend() {
+    const text = userInput.value.trim();
+    if (!text) return;
+    addMessage(text, 'user');
+    userInput.value = '';
+    botReplyTo(text);
+  }
+
+  function startChat() {
+    userName = nameInput.value.trim() || '친구';
+    nameGate.classList.add('hidden');
+    chatApp.classList.remove('hidden');
+    messagesEl.innerHTML = '';
+    addMessage(`${userName}! ${GREETING}`, 'bot');
+    userInput.focus();
+  }
+
+  function resetChat() {
+    messagesEl.innerHTML = '';
+    addMessage(`${userName}! ${RESET_MESSAGE}`, 'bot');
+  }
+
+  // ===== 이벤트 =====
+  startBtn.addEventListener('click', startChat);
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') startChat();
+  });
+  sendBtn.addEventListener('click', handleSend);
+  userInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSend();
+  });
+  resetBtn.addEventListener('click', resetChat);
+</script>
+
+</body>
+</html>
